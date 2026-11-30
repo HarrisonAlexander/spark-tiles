@@ -1,0 +1,306 @@
+#!/usr/bin/env bash
+# spark-tiles — Spark Tiles: Omarchy-style (Hyprland dwindle) tiling on GNOME via Forge.
+# (Formerly `spark-tiles`; that name is kept as a symlink.)
+#
+#   spark-tiles on       snapshot GNOME settings, enable Forge + Spark Tiles keys
+#   spark-tiles off      disable Forge, restore the snapshot exactly
+#   spark-tiles toggle   on <-> off
+#   spark-tiles status   show state
+#   spark-tiles keys     print the keybinding cheat sheet
+#   spark-tiles prepare  write Forge's Spark Tiles keys without turning tiling on
+#
+# Never runs at login. A login hook (~/.config/autostart/spark-tiles-reset.desktop)
+# runs `spark-tiles off --login` so a session that ended with tiling on
+# comes back as stock GNOME.
+set -euo pipefail
+
+UUID="forge@jmmaranan.com"
+EXT_DIR="$HOME/.local/share/gnome-shell/extensions/$UUID"
+STATE_DIR="${XDG_STATE_HOME:-$HOME/.local/state}/spark-tiles"
+SNAPSHOT="$STATE_DIR/gnome-settings.snapshot"
+ACTIVE="$STATE_DIR/active"
+TERMINAL_CMD="ghostty"
+TERM_KB_PATH="/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/spark-tiles-terminal/"
+# Pre-rename (omarchy-tiling) locations, migrated on first run.
+LEGACY_STATE_DIR="${XDG_STATE_HOME:-$HOME/.local/state}/omarchy-tiling"
+LEGACY_TERM_KB_PATH="/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/omarchy-terminal/"
+
+WM=org.gnome.desktop.wm.keybindings
+SHELLKB=org.gnome.shell.keybindings
+MEDIA=org.gnome.settings-daemon.plugins.media-keys
+DOCK=org.gnome.shell.extensions.dash-to-dock
+
+forge()    { gsettings --schemadir "$EXT_DIR/schemas" set org.gnome.shell.extensions.forge "$@"; }
+forge_kb() { gsettings --schemadir "$EXT_DIR/schemas" set org.gnome.shell.extensions.forge.keybindings "$@"; }
+
+# Every GNOME key `on` changes. `off` restores each one from the snapshot.
+SNAPSHOT_KEYS=(
+  "org.gnome.mutter dynamic-workspaces"
+  "org.gnome.desktop.wm.preferences num-workspaces"
+  "org.gnome.desktop.wm.preferences resize-with-right-button"
+  "$WM close" "$WM toggle-fullscreen" "$WM toggle-maximized" "$WM minimize"
+  "$WM switch-applications" "$WM switch-applications-backward"
+  "$WM switch-windows" "$WM switch-windows-backward"
+  "$WM switch-to-workspace-left" "$WM switch-to-workspace-right"
+  "$WM move-to-monitor-left" "$WM move-to-monitor-right"
+  "$WM move-to-monitor-up" "$WM move-to-monitor-down"
+  "$WM maximize" "$WM unmaximize"
+  "org.gnome.mutter.keybindings toggle-tiled-left" "org.gnome.mutter.keybindings toggle-tiled-right"
+  "$SHELLKB toggle-message-tray"
+  "$MEDIA screensaver" "$MEDIA custom-keybindings"
+  "$DOCK hot-keys"
+)
+for n in 1 2 3 4 5 6 7 8 9 10; do
+  SNAPSHOT_KEYS+=("$WM switch-to-workspace-$n" "$WM move-to-workspace-$n")
+done
+for n in 1 2 3 4 5 6 7 8 9; do
+  SNAPSHOT_KEYS+=("$SHELLKB switch-to-application-$n")
+done
+
+have_schema() { gsettings list-keys "$1" >/dev/null 2>&1; }
+
+ext_loaded() { gnome-extensions info "$UUID" >/dev/null 2>&1; }
+
+need_extension() {
+  [[ -d $EXT_DIR ]] || { echo "Forge is not installed in $EXT_DIR" >&2; exit 1; }
+  if ! ext_loaded; then
+    cat >&2 <<EOF
+GNOME Shell hasn't loaded Forge yet (it was installed after this session started).
+Do this once, then rerun:  Alt+F2, type r, Enter   (X11 shell restart, windows stay)
+or log out and back in.
+EOF
+    exit 1
+  fi
+}
+
+snapshot() {
+  mkdir -p "$STATE_DIR"
+  : >"$SNAPSHOT.tmp"
+  for entry in "${SNAPSHOT_KEYS[@]}"; do
+    read -r schema key <<<"$entry"
+    have_schema "$schema" || continue
+    printf '%s\t%s\t%s\n' "$schema" "$key" "$(gsettings get "$schema" "$key")" >>"$SNAPSHOT.tmp"
+  done
+  printf '%s\t%s\t%s\n' "_extension" "tiling-assistant@ubuntu.com" \
+    "$(gnome-extensions info tiling-assistant@ubuntu.com 2>/dev/null | grep -qE 'State: (ENABLED|ACTIVE)' && echo on || echo off)" >>"$SNAPSHOT.tmp"
+  mv "$SNAPSHOT.tmp" "$SNAPSHOT"
+}
+
+restore() {
+  [[ -f $SNAPSHOT ]] || { echo "No snapshot at $SNAPSHOT; nothing to restore." >&2; return 0; }
+  while IFS=$'\t' read -r schema key value; do
+    if [[ $schema == _extension ]]; then
+      [[ $value == on ]] && gnome-extensions enable "$key" 2>/dev/null || true
+      continue
+    fi
+    # Empty string arrays come back as "@as []", which gsettings set accepts.
+    gsettings set "$schema" "$key" "$value" 2>/dev/null || echo "warn: could not restore $schema $key" >&2
+  done <"$SNAPSHOT"
+  dconf reset -f "$TERM_KB_PATH" 2>/dev/null || true
+  dconf reset -f "$LEGACY_TERM_KB_PATH" 2>/dev/null || true
+}
+
+# Carry state from the old `omarchy-tiling` name: state dir and terminal shortcut.
+migrate_legacy() {
+  if [[ -d $LEGACY_STATE_DIR && ! -e $STATE_DIR ]]; then
+    mv "$LEGACY_STATE_DIR" "$STATE_DIR"
+  fi
+  local list
+  list=$(gsettings get $MEDIA custom-keybindings 2>/dev/null) || return 0
+  if [[ $list == *"$LEGACY_TERM_KB_PATH"* ]]; then
+    local old="$MEDIA.custom-keybinding:$LEGACY_TERM_KB_PATH" new="$MEDIA.custom-keybinding:$TERM_KB_PATH"
+    gsettings set "$new" name "Spark Tiles terminal"
+    gsettings set "$new" command "$(gsettings get "$old" command | tr -d "'")"
+    gsettings set "$new" binding "$(gsettings get "$old" binding | tr -d "'")"
+    gsettings set $MEDIA custom-keybindings "${list//$LEGACY_TERM_KB_PATH/$TERM_KB_PATH}"
+    dconf reset -f "$LEGACY_TERM_KB_PATH"
+  fi
+}
+
+configure_forge() {
+  # Look: Omarchy gaps (5 in / 10 between) and its cyan active border.
+  forge window-gap-size 5
+  forge window-gap-size-increment 1
+  forge focus-border-toggle true
+  forge focus-border-size 2
+  forge focus-border-color "'rgba(51, 204, 255, 0.93)'"
+  forge split-border-color "'rgba(0, 255, 153, 0.93)'"
+  forge tiling-mode-enabled true
+  forge auto-split-enabled true          # split along the longer side = dwindle
+  forge primary-layout-mode "'tiling'"
+  forge stacked-tiling-mode-enabled true
+  forge tabbed-tiling-mode-enabled true
+  forge focus-on-hover-enabled false
+  forge float-always-on-top-enabled true
+  forge resize-amount 100                # Omarchy resizes in 100px steps
+
+  # Omarchy bindings.
+  forge_kb window-focus-left  "['<Super>Left']"
+  forge_kb window-focus-right "['<Super>Right']"
+  forge_kb window-focus-up    "['<Super>Up']"
+  forge_kb window-focus-down  "['<Super>Down']"
+  forge_kb window-swap-left   "['<Shift><Super>Left']"
+  forge_kb window-swap-right  "['<Shift><Super>Right']"
+  forge_kb window-swap-up     "['<Shift><Super>Up']"
+  forge_kb window-swap-down   "['<Shift><Super>Down']"
+  forge_kb con-split-layout-toggle   "['<Super>j']"   # SUPER+J toggle split
+  forge_kb con-split-vertical        "['<Shift><Super>j']" # SUPER+SHIFT+J split + terminal below (Forge patch)
+  forge_kb con-split-horizontal      "['<Shift><Super>h']" # SUPER+SHIFT+H split + terminal beside (Forge patch)
+  forge_kb window-toggle-float       "['<Super>t']"   # SUPER+T float/tile
+  forge_kb con-tabbed-layout-toggle  "['<Super>g']"   # SUPER+G group (tabbed)
+  forge_kb workspace-active-tile-toggle "['<Super>l']" # SUPER+L tiled <-> floating workspace
+  forge_kb window-resize-left-increase   "['<Super>minus']"
+  forge_kb window-resize-left-decrease   "['<Super>equal']"
+  forge_kb window-resize-bottom-decrease "['<Shift><Super>minus']"
+  forge_kb window-resize-bottom-increase "['<Shift><Super>equal']"
+
+  # Forge defaults that collide with Omarchy or GNOME/Ubuntu (Ctrl+Alt+T, Super+V, ...).
+  for k in window-move-left window-move-right window-move-up window-move-down \
+           window-resize-right-increase window-resize-right-decrease \
+           window-resize-top-increase window-resize-top-decrease \
+           con-stacked-layout-toggle \
+           con-tabbed-showtab-decoration-toggle focus-border-toggle prefs-tiling-toggle \
+           window-swap-last-active window-toggle-always-float \
+           window-snap-one-third-right window-snap-two-third-right \
+           window-snap-one-third-left window-snap-two-third-left window-snap-center; do
+    forge_kb "$k" "[]"
+  done
+}
+
+configure_gnome() {
+  gsettings set org.gnome.mutter dynamic-workspaces false
+  gsettings set org.gnome.desktop.wm.preferences num-workspaces 10
+  gsettings set org.gnome.desktop.wm.preferences resize-with-right-button true  # SUPER+right-drag resizes
+
+  gsettings set $WM close "['<Super>w', '<Super>q', '<Alt>F4']"
+  gsettings set $WM toggle-fullscreen "['<Super>f']"
+  gsettings set $WM toggle-maximized "['<Alt><Super>f', '<Alt>F10']"
+  gsettings set $WM minimize "['<Super>m']"
+  gsettings set $SHELLKB toggle-message-tray "['<Super>v']"
+
+  # ALT+TAB cycles windows; SUPER+TAB / SUPER+SHIFT+TAB walk workspaces.
+  gsettings set $WM switch-windows "['<Alt>Tab']"
+  gsettings set $WM switch-windows-backward "['<Shift><Alt>Tab']"
+  gsettings set $WM switch-applications "[]"
+  gsettings set $WM switch-applications-backward "[]"
+  gsettings set $WM switch-to-workspace-right "['<Super>Tab', '<Super>Page_Down', '<Control><Alt>Right']"
+  gsettings set $WM switch-to-workspace-left "['<Shift><Super>Tab', '<Super>Page_Up', '<Control><Alt>Left']"
+
+  # SUPER+SHIFT+arrows belong to window swapping now.
+  for d in left right up down; do gsettings set $WM move-to-monitor-$d "[]"; done
+
+  # SUPER+arrows belong to Forge focus; GNOME's half-tile/maximize grabs them first otherwise.
+  gsettings set org.gnome.mutter.keybindings toggle-tiled-left "[]"
+  gsettings set org.gnome.mutter.keybindings toggle-tiled-right "[]"
+  gsettings set $WM maximize "[]"
+  gsettings set $WM unmaximize "['<Alt>F5']"
+
+  # SUPER+1..0 / SUPER+SHIFT+1..0 → workspaces (free them from the dock first).
+  have_schema $DOCK && gsettings set $DOCK hot-keys false
+  for n in 1 2 3 4 5 6 7 8 9; do gsettings set $SHELLKB switch-to-application-$n "[]"; done
+  for n in 1 2 3 4 5 6 7 8 9 10; do
+    key=$(( n % 10 ))
+    gsettings set $WM switch-to-workspace-$n "['<Super>$key']"
+    gsettings set $WM move-to-workspace-$n "['<Shift><Super>$key']"
+  done
+
+  # SUPER+L is the layout toggle now, so lock moves to SUPER+CTRL+L.
+  gsettings set $MEDIA screensaver "['<Control><Super>l']"
+
+  # SUPER+RETURN → terminal.
+  local list
+  list=$(gsettings get $MEDIA custom-keybindings)
+  if [[ $list != *"$TERM_KB_PATH"* ]]; then
+    if [[ $list == "@as []" || $list == "[]" ]]; then list="['$TERM_KB_PATH']"
+    else list="${list%]}, '$TERM_KB_PATH']"; fi
+    gsettings set $MEDIA custom-keybindings "$list"
+  fi
+  local kb="$MEDIA.custom-keybinding:$TERM_KB_PATH"
+  gsettings set "$kb" name "Spark Tiles terminal"
+  gsettings set "$kb" command "$TERMINAL_CMD"
+  gsettings set "$kb" binding "<Super>Return"
+}
+
+cmd_on() {
+  need_extension
+  if [[ -f $ACTIVE ]]; then echo "Spark Tiles is already on."; return 0; fi
+  snapshot
+  touch "$ACTIVE"
+  gnome-extensions disable tiling-assistant@ubuntu.com 2>/dev/null || true
+  configure_forge
+  configure_gnome
+  gnome-extensions enable "$UUID"
+  echo "Spark Tiles ON.  'spark-tiles keys' for the cheat sheet, 'spark-tiles off' to stop."
+}
+
+cmd_off() {
+  local login=${1:-}
+  if [[ ! -f $ACTIVE ]]; then
+    [[ $login == --login ]] && exit 0
+    # Still make sure Forge isn't running.
+    gnome-extensions disable "$UUID" 2>/dev/null || true
+    echo "Spark Tiles is already off."
+    return 0
+  fi
+  gnome-extensions disable "$UUID" 2>/dev/null || true
+  restore
+  rm -f "$ACTIVE"
+  echo "Spark Tiles OFF. GNOME settings restored."
+}
+
+cmd_prepare() {
+  [[ -d $EXT_DIR ]] || { echo "Forge is not installed ($EXT_DIR missing). Run install.sh from the spark-tiles repo." >&2; exit 1; }
+  configure_forge
+  echo "Forge configured with Spark Tiles keys (tiling still off)."
+}
+
+cmd_status() {
+  if [[ -f $ACTIVE ]]; then echo "on"; else echo "off"; fi
+  ext_loaded && gnome-extensions info "$UUID" | grep -E 'State' || echo "Forge: not loaded by GNOME Shell yet (Alt+F2 → r once)"
+}
+
+cmd_keys() {
+  if command -v spark-menu >/dev/null 2>&1; then
+    if [[ -t 1 && -n ${DISPLAY:-}${WAYLAND_DISPLAY:-} ]]; then
+      exec spark-menu keys
+    fi
+    exec spark-menu keys --print
+  fi
+  cat <<'EOF'
+Spark Tiles keys (tiling keys work while ON; SUPER+K always)
+  SUPER+K               this cheat sheet (Spark Menu)
+  SUPER+RETURN          terminal (ghostty)
+  SUPER+W / SUPER+Q     close window
+  SUPER+ARROWS          focus window
+  SUPER+SHIFT+ARROWS    swap window
+  SUPER+J               flip group side-by-side <-> stacked
+  SUPER+SHIFT+J         split this tile: new terminal opens below it
+  SUPER+SHIFT+H         split this tile: new terminal opens beside it
+  SUPER+T               float / tile window
+  SUPER+G               tabbed group on/off
+  SUPER+L               tiled <-> floating workspace (focus keys stop working while floating)
+  SUPER+F               fullscreen        SUPER+ALT+F  maximize
+  SUPER+M               minimize
+  SUPER+- / SUPER+=     wider / narrower (left edge, 100px)
+  SUPER+SHIFT+= / -     taller / shorter (bottom edge, 100px)
+  SUPER+CTRL+=/-        bigger / smaller gaps
+  SUPER+1..0            go to workspace         SUPER+SHIFT+1..0  send window there
+  SUPER+TAB / +SHIFT    next / previous workspace
+  ALT+TAB               cycle windows
+  SUPER+drag            move window      SUPER+right-drag  resize
+  SUPER+CTRL+L          lock screen (SUPER+L is taken)
+  SUPER+.               Forge preferences
+EOF
+}
+
+migrate_legacy
+
+case "${1:-status}" in
+  on|start)  cmd_on ;;
+  off|stop)  cmd_off "${2:-}" ;;
+  toggle)    if [[ -f $ACTIVE ]]; then cmd_off; else cmd_on; fi ;;
+  status)    cmd_status ;;
+  keys)      cmd_keys ;;
+  prepare)   cmd_prepare ;;
+  *) echo "usage: spark-tiles on|off|toggle|status|keys|prepare" >&2; exit 2 ;;
+esac

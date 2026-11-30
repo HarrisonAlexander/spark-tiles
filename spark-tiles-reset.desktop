@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Spark Tiles reset
+Comment=Turns Spark Tiles OFF at login (only if it was left on). It never turns it on.
+Exec=@BIN@/spark-tiles off --login
+NoDisplay=true
+X-GNOME-Autostart-enabled=true

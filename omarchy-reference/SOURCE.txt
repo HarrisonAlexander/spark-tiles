@@ -1,0 +1,7 @@
+Copied from https://github.com/basecamp/omarchy at commit 561d1b4 (2026-11-28),
+cloned on the Spark at ~/src/omarchy (git -C ~/src/omarchy pull to refresh).
+
+looknfeel.lua                          default/hypr/  gaps, borders, layout = "dwindle"
+tiling.lua                             default/hypr/bindings/  every tiling keybinding
+workspace-modes.lua                    default/hypr/  how the floating workspace mode works
+omarchy-hyprland-workspace-layout-toggle  bin/      SUPER+L: dwindle -> scrolling -> floating

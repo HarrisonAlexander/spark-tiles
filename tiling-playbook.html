@@ -1,0 +1,367 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spark Tiles Playbook</title>
+<style>
+:root {
+  --bg: #f6f7f9; --panel: #ffffff; --text: #1d2330; --muted: #5d6677; --line: #e2e6ec;
+  --accent: #0b84c6; --accent-soft: #e3f2fb; --warn: #a35a00; --warn-soft: #fff3e0;
+  --ok: #18794e; --ok-soft: #e6f6ee; --key-bg: #eef1f5; --key-line: #c7ced8; --code-bg: #f0f2f5;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #14171c; --panel: #1c2027; --text: #e6e9ee; --muted: #9aa3b2; --line: #2c323c;
+    --accent: #33ccff; --accent-soft: #10303d; --warn: #ffb35c; --warn-soft: #3a2a14;
+    --ok: #3ddc97; --ok-soft: #123326; --key-bg: #262c35; --key-line: #3a424e; --code-bg: #232831;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #14171c; --panel: #1c2027; --text: #e6e9ee; --muted: #9aa3b2; --line: #2c323c;
+  --accent: #33ccff; --accent-soft: #10303d; --warn: #ffb35c; --warn-soft: #3a2a14;
+  --ok: #3ddc97; --ok-soft: #123326; --key-bg: #262c35; --key-line: #3a424e; --code-bg: #232831;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0; background: var(--bg); color: var(--text);
+  font: 16px/1.55 system-ui, -apple-system, "Segoe UI", Ubuntu, Cantarell, sans-serif;
+}
+.wrap { max-width: 980px; margin: 0 auto; padding: 24px 16px 64px; }
+header.top { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; }
+h1 { font-size: 1.9rem; margin: 0 0 4px; letter-spacing: -0.01em; }
+.sub { color: var(--muted); margin: 0; }
+h2 { font-size: 1.35rem; margin: 40px 0 12px; padding-top: 8px; border-top: 1px solid var(--line); }
+h3 { font-size: 1.05rem; margin: 22px 0 8px; }
+a { color: var(--accent); }
+nav.toc { display: flex; flex-wrap: wrap; gap: 8px; margin: 20px 0 4px; }
+nav.toc a {
+  text-decoration: none; padding: 6px 12px; border-radius: 999px; font-size: 0.9rem;
+  background: var(--panel); border: 1px solid var(--line); color: var(--text);
+}
+nav.toc a:hover { border-color: var(--accent); }
+.theme-btn {
+  border: 1px solid var(--line); background: var(--panel); color: var(--text);
+  border-radius: 8px; padding: 6px 12px; cursor: pointer; font: inherit; font-size: 0.9rem;
+}
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; margin: 12px 0; }
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+.callout { border-radius: 10px; padding: 12px 14px; margin: 12px 0; border: 1px solid transparent; }
+.callout.warn { background: var(--warn-soft); border-color: color-mix(in srgb, var(--warn) 35%, transparent); }
+.callout.ok { background: var(--ok-soft); border-color: color-mix(in srgb, var(--ok) 35%, transparent); }
+.callout.info { background: var(--accent-soft); border-color: color-mix(in srgb, var(--accent) 35%, transparent); }
+.callout strong:first-child { display: block; margin-bottom: 2px; }
+kbd {
+  display: inline-block; font: 600 0.78rem/1 ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  padding: 4px 7px; border-radius: 6px; background: var(--key-bg);
+  border: 1px solid var(--key-line); border-bottom-width: 2px; white-space: nowrap;
+}
+.plus { color: var(--muted); margin: 0 3px; font-size: 0.85rem; }
+code, pre { font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; font-size: 0.9rem; }
+code { background: var(--code-bg); padding: 1px 5px; border-radius: 4px; }
+pre { background: var(--code-bg); padding: 12px 14px; border-radius: 8px; overflow-x: auto; margin: 8px 0; }
+.cmd { position: relative; }
+.copy {
+  position: absolute; top: 6px; right: 6px; font-size: 0.75rem; padding: 3px 8px; cursor: pointer;
+  border-radius: 6px; border: 1px solid var(--line); background: var(--panel); color: var(--muted);
+}
+.table-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; background: var(--panel); border-radius: 12px; overflow: hidden; border: 1px solid var(--line); }
+th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); background: var(--bg); }
+tr:last-child td { border-bottom: 0; }
+td.keys { white-space: nowrap; }
+td > code:only-child { white-space: nowrap; }
+td.grp { color: var(--muted); font-size: 0.85rem; white-space: nowrap; }
+.search {
+  width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line);
+  background: var(--panel); color: var(--text); font: inherit; margin-bottom: 10px;
+}
+.step { display: grid; grid-template-columns: 28px 1fr; gap: 10px; align-items: start; padding: 10px 0; border-bottom: 1px dashed var(--line); }
+.step:last-child { border-bottom: 0; }
+.step input { width: 20px; height: 20px; margin-top: 3px; accent-color: var(--accent); }
+.step.done .body { opacity: 0.55; }
+.step .body p { margin: 2px 0; }
+.pill { display: inline-block; font-size: 0.75rem; padding: 2px 8px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); margin-left: 6px; vertical-align: middle; }
+.progress { color: var(--muted); font-size: 0.9rem; }
+ul.tight { margin: 6px 0; padding-left: 20px; }
+ul.tight li { margin: 3px 0; }
+footer { color: var(--muted); font-size: 0.85rem; margin-top: 48px; border-top: 1px solid var(--line); padding-top: 12px; }
+@media (max-width: 600px) { h1 { font-size: 1.5rem; } td.grp { display: none; } th.grp { display: none; } }
+@media print {
+  .theme-btn, .copy, .search, nav.toc { display: none; }
+  body { background: #fff; color: #000; }
+  .card, table { break-inside: avoid; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="top">
+  <div>
+    <h1>Spark Tiles Playbook</h1>
+    <p class="sub">DGX Spark · GNOME 46 (X11) + Forge · switched on and off from the command line. <strong>SUPER = the Windows key.</strong></p>
+  </div>
+  <button class="theme-btn" id="themeBtn" type="button">Toggle theme</button>
+</header>
+
+<nav class="toc">
+  <a href="#quick">Quick start</a>
+  <a href="#onoff">On / off</a>
+  <a href="#keys">All keys</a>
+  <a href="#walk">Walkthrough</a>
+  <a href="#workspaces">Workspaces</a>
+  <a href="#know">Things to know</a>
+  <a href="#trouble">Troubleshooting</a>
+  <a href="#files">Files &amp; backup</a>
+</nav>
+
+<h2 id="quick">Quick start</h2>
+<div class="grid">
+  <div class="card">
+    <h3>1 · First time only</h3>
+    <p>GNOME needs to load the Forge extension once after it is installed:</p>
+    <p><kbd>ALT</kbd><span class="plus">+</span><kbd>F2</kbd>, type <code>r</code>, <kbd>ENTER</kbd> (windows stay open) — or log out and back in.</p>
+  </div>
+  <div class="card">
+    <h3>2 · Turn it on</h3>
+    <div class="cmd"><pre>spark-tiles on</pre><button class="copy" type="button">Copy</button></div>
+    <p>or <kbd>SUPER</kbd><span class="plus">+</span><kbd>SPACE</kbd> → <em>Tiling</em> → <em>Turn tiling on</em></p>
+  </div>
+  <div class="card">
+    <h3>3 · Try it</h3>
+    <p>Open 3–4 terminals with <kbd>SUPER</kbd><span class="plus">+</span><kbd>ENTER</kbd>. Move with <kbd>SUPER</kbd><span class="plus">+</span><kbd>←</kbd><kbd>→</kbd><kbd>↑</kbd><kbd>↓</kbd>.</p>
+  </div>
+  <div class="card">
+    <h3>4 · Turn it off</h3>
+    <div class="cmd"><pre>spark-tiles off</pre><button class="copy" type="button">Copy</button></div>
+    <p>Every GNOME setting goes back exactly as it was.</p>
+  </div>
+</div>
+<div class="callout info"><strong>Need the keys while working?</strong>
+<kbd>SUPER</kbd><span class="plus">+</span><kbd>K</kbd> opens the live keybindings window (searchable, always reflects what is really set).</div>
+
+<h2 id="onoff">On / off commands</h2>
+<div class="table-wrap"><table>
+  <thead><tr><th>Command</th><th>What it does</th></tr></thead>
+  <tbody>
+    <tr><td><code>spark-tiles on</code></td><td>Saves the 51 GNOME settings it changes, enables Forge with the Omarchy keys, switches to 10 fixed workspaces.</td></tr>
+    <tr><td><code>spark-tiles off</code></td><td>Disables Forge and restores the saved settings exactly.</td></tr>
+    <tr><td><code>spark-tiles toggle</code></td><td>On if off, off if on.</td></tr>
+    <tr><td><code>spark-tiles status</code></td><td>Shows <code>on</code>/<code>off</code> and whether GNOME has Forge loaded.</td></tr>
+    <tr><td><code>spark-tiles keys</code></td><td>Opens the keybindings window (prints a list when piped, e.g. <code>spark-tiles keys | grep swap</code>).</td></tr>
+    <tr><td><code>spark-tiles prepare</code></td><td>Writes Forge's Omarchy keys without turning tiling on (the installer does this).</td></tr>
+    <tr><td><kbd>SUPER</kbd><span class="plus">+</span><kbd>SPACE</kbd> → Tiling</td><td>Same on/off from the launcher; the row shows ON or OFF.</td></tr>
+  </tbody>
+</table></div>
+<div class="callout ok"><strong>It never starts by itself.</strong>
+Tiling only turns on when you run it. If you log out with it on, the login reset turns it off at your next login.</div>
+
+<h2 id="keys">All keys (while tiling is on)</h2>
+<input class="search" id="keySearch" type="search" placeholder="Filter keys — e.g. swap, workspace, resize, float" aria-label="Filter keys">
+<div class="table-wrap"><table id="keyTable">
+  <thead><tr><th>Keys</th><th>Action</th><th class="grp">Group</th></tr></thead>
+  <tbody>
+    <tr><td class="keys"><kbd>SUPER</kbd><span class="plus">+</span><kbd>←</kbd> <kbd>→</kbd> <kbd>↑</kbd> <kbd>↓</kbd></td><td>Focus the tile in that direction (blue border follows)</td><td class="grp">Move</td></tr>
+    <tr><td class="keys"><kbd>SUPER</kbd><span class="plus">+</span><kbd>SHIFT</kbd><span class="plus">+</span><kbd>arrows</kbd></td><td>Swap the focused window with its neighbour</td><td class="grp">Move</td></tr>
+    <tr><td class="keys"><kbd>ALT</kbd><span class="plus">+</span><kbd>TAB</kbd></td><td>Cycle windows (most recently used first; hold ALT, tap TAB)</td><td class="grp">Move</td></tr>
+    <tr><td class="keys"><kbd>SUPER</kbd><span class="plus">+</span><kbd>J</kbd></td><td>Flip the focused group side-by-side ↔ stacked</td><td class="grp">Layout</td></tr>
+    <tr><td class="keys"><kbd>SUPER</kbd><span class="plus">+</span><kbd>SHIFT</kbd><span class="plus">+</span><kbd>J</kbd></td><td>Split this tile: a new terminal opens below it</td><td class="grp">Layout</td></tr>
+    <tr><td class="keys"><kbd>SUPER</kbd><span class="plus">+</span><kbd>SHIFT</kbd><span class="plus">+</span><kbd>H</kbd></td><td>Split this tile: a new terminal opens beside it</td><td class="grp">Layout</td></tr>
+    <tr><td class="keys"><kbd>SUPER</kbd><span class="plus">+</span><kbd>T</kbd></td><td>Float / re-tile the focused window</td><td class="grp">Layout</td></tr>
+    <tr><td class="keys"><kbd>SUPER</kbd><span class="plus">+</span><kbd>G</kbd></td><td>Tabbed group on / off</td><td class="grp">Layout</td></tr>
+    <tr><td class="keys"><kbd>SUPER</kbd><span class="plus">+</span><kbd>L</kbd></td><td>Whole workspace tiled ↔ floating (while floating, focus/swap keys do nothing — press again)</td><td class="grp">Layout</td></tr>
+    <tr><td class="keys"><kbd>SUPER</kbd><span class="plus">+</span><kbd>-</kbd> / <kbd>SUPER</kbd><span class="plus">+</span><kbd>=</kbd></td><td>Wider / narrower — moves the left edge (100 px steps)</td><td class="grp">Size</td></tr>
+    <tr><td class="keys"><kbd>SUPER</kbd><span class="plus">+</span><kbd>SHIFT</kbd><span class="plus">+</span><kbd>-</kbd> / <kbd>=</kbd></td><td>Shorter / taller — moves the bottom edge</td><td class="grp">Size</td></tr>
+    <tr><td class="keys"><kbd>SUPER</kbd><span class="plus">+</span><kbd>CTRL</kbd><span class="plus">+</span><kbd>+</kbd> / <kbd>-</kbd></td><td>Bigger / smaller gaps between tiles</td><td class="grp">Size</td></tr>
+    <tr><td class="keys"><kbd>SUPER</kbd><span class="plus">+</span><kbd>F</kbd></td><td>Fullscreen</td><td class="grp">Size</td></tr>
+    <tr><td class="keys"><kbd>SUPER</kbd><span class="plus">+</span><kbd>ALT</kbd><span class="plus">+</span><kbd>F</kbd></td><td>Maximize / restore</td><td class="grp">Size</td></tr>
+    <tr><td class="keys"><kbd>SUPER</kbd><span class="plus">+</span><kbd>M</kbd></td><td>Minimize</td><td class="grp">Size</td></tr>
+    <tr><td class="keys"><kbd>SUPER</kbd><span class="plus">+</span><kbd>1</kbd>…<kbd>0</kbd></td><td>Go to workspace 1–10</td><td class="grp">Workspaces</td></tr>
+    <tr><td class="keys"><kbd>SUPER</kbd><span class="plus">+</span><kbd>SHIFT</kbd><span class="plus">+</span><kbd>1</kbd>…<kbd>0</kbd></td><td>Send the focused window to workspace 1–10</td><td class="grp">Workspaces</td></tr>
+    <tr><td class="keys"><kbd>SUPER</kbd><span class="plus">+</span><kbd>TAB</kbd></td><td>Next workspace</td><td class="grp">Workspaces</td></tr>
+    <tr><td class="keys"><kbd>SUPER</kbd><span class="plus">+</span><kbd>SHIFT</kbd><span class="plus">+</span><kbd>TAB</kbd></td><td>Previous workspace</td><td class="grp">Workspaces</td></tr>
+    <tr><td class="keys"><kbd>CTRL</kbd><span class="plus">+</span><kbd>ALT</kbd><span class="plus">+</span><kbd>←</kbd> / <kbd>→</kbd></td><td>Previous / next workspace (GNOME's own keys, work on or off)</td><td class="grp">Workspaces</td></tr>
+    <tr><td class="keys"><kbd>SUPER</kbd><span class="plus">+</span><kbd>ENTER</kbd></td><td>New terminal (Ghostty)</td><td class="grp">Apps</td></tr>
+    <tr><td class="keys"><kbd>SUPER</kbd><span class="plus">+</span><kbd>W</kbd> / <kbd>SUPER</kbd><span class="plus">+</span><kbd>Q</kbd></td><td>Close window</td><td class="grp">Apps</td></tr>
+    <tr><td class="keys"><kbd>SUPER</kbd><span class="plus">+</span><kbd>SPACE</kbd></td><td>Launcher (Apps, Keybindings, Tiling, System)</td><td class="grp">Apps</td></tr>
+    <tr><td class="keys"><kbd>SUPER</kbd><span class="plus">+</span><kbd>K</kbd></td><td>Keybindings window (view + edit)</td><td class="grp">Apps</td></tr>
+    <tr><td class="keys"><kbd>SUPER</kbd><span class="plus">+</span><kbd>CTRL</kbd><span class="plus">+</span><kbd>L</kbd></td><td>Lock screen (moved off SUPER+L while tiling is on)</td><td class="grp">System</td></tr>
+    <tr><td class="keys"><kbd>SUPER</kbd><span class="plus">+</span><kbd>V</kbd></td><td>Notification list</td><td class="grp">System</td></tr>
+    <tr><td class="keys"><kbd>SUPER</kbd><span class="plus">+</span><kbd>.</kbd></td><td>Forge preferences</td><td class="grp">System</td></tr>
+    <tr><td class="keys"><kbd>SUPER</kbd><span class="plus">+</span>drag / right-drag</td><td>Move / resize a window with the mouse</td><td class="grp">Mouse</td></tr>
+    <tr><td class="keys">drag a title bar onto a tile</td><td>Swap / re-split windows</td><td class="grp">Mouse</td></tr>
+  </tbody>
+</table></div>
+<p class="progress" id="keyCount"></p>
+
+<h2 id="walk">Walkthrough (about 10 minutes)</h2>
+<p class="progress" id="walkProgress">Tick steps as you go — your ticks are remembered in this browser.</p>
+<div class="card" id="walk-list">
+  <div class="step"><input type="checkbox" aria-label="done"><div class="body"><strong>Turn it on</strong><span class="pill">setup</span>
+    <p>Run <code>spark-tiles status</code> — if it says Forge isn't loaded, do <kbd>ALT</kbd><span class="plus">+</span><kbd>F2</kbd> → <code>r</code> first. Then <code>spark-tiles on</code>.</p></div></div>
+  <div class="step"><input type="checkbox" aria-label="done"><div class="body"><strong>Watch windows split</strong><span class="pill">layout</span>
+    <p>Press <kbd>SUPER</kbd><span class="plus">+</span><kbd>ENTER</kbd> four times. Each new terminal splits the focused one in half along its longer side.</p></div></div>
+  <div class="step"><input type="checkbox" aria-label="done"><div class="body"><strong>Flip the split</strong><span class="pill">layout</span>
+    <p>Focus one window, press <kbd>SUPER</kbd><span class="plus">+</span><kbd>SHIFT</kbd><span class="plus">+</span><kbd>J</kbd>, a new terminal opens below that window. <kbd>SUPER</kbd><span class="plus">+</span><kbd>J</kbd> flips a whole group between side-by-side and stacked.</p></div></div>
+  <div class="step"><input type="checkbox" aria-label="done"><div class="body"><strong>Move focus</strong><span class="pill">move</span>
+    <p><kbd>SUPER</kbd><span class="plus">+</span>arrows. The blue border shows which window has focus.</p></div></div>
+  <div class="step"><input type="checkbox" aria-label="done"><div class="body"><strong>Swap windows</strong><span class="pill">move</span>
+    <p><kbd>SUPER</kbd><span class="plus">+</span><kbd>SHIFT</kbd><span class="plus">+</span>arrows. Also try dragging a window by its title bar onto another.</p></div></div>
+  <div class="step"><input type="checkbox" aria-label="done"><div class="body"><strong>Resize</strong><span class="pill">size</span>
+    <p><kbd>SUPER</kbd><span class="plus">+</span><kbd>=</kbd> / <kbd>-</kbd> for width, add <kbd>SHIFT</kbd> for height. <kbd>SUPER</kbd><span class="plus">+</span><kbd>F</kbd> fullscreen and back.</p></div></div>
+  <div class="step"><input type="checkbox" aria-label="done"><div class="body"><strong>Float one window</strong><span class="pill">layout</span>
+    <p><kbd>SUPER</kbd><span class="plus">+</span><kbd>T</kbd> — it floats above the tiles and can be moved freely. Press again to tile it back.</p></div></div>
+  <div class="step"><input type="checkbox" aria-label="done"><div class="body"><strong>Tabbed group</strong><span class="pill">layout</span>
+    <p><kbd>SUPER</kbd><span class="plus">+</span><kbd>G</kbd> stacks windows with tabs. Press again to undo.</p></div></div>
+  <div class="step"><input type="checkbox" aria-label="done"><div class="body"><strong>Workspace on/off</strong><span class="pill">layout</span>
+    <p><kbd>SUPER</kbd><span class="plus">+</span><kbd>L</kbd> turns tiling off for just this workspace, and back on.</p></div></div>
+  <div class="step"><input type="checkbox" aria-label="done"><div class="body"><strong>Workspaces</strong><span class="pill">workspaces</span>
+    <p><kbd>SUPER</kbd><span class="plus">+</span><kbd>SHIFT</kbd><span class="plus">+</span><kbd>3</kbd> sends a window to workspace 3, <kbd>SUPER</kbd><span class="plus">+</span><kbd>3</kbd> goes there, <kbd>SUPER</kbd><span class="plus">+</span><kbd>TAB</kbd> steps through. Each workspace keeps its own layout.</p></div></div>
+  <div class="step"><input type="checkbox" aria-label="done"><div class="body"><strong>Real apps</strong><span class="pill">apps</span>
+    <p>Open a browser, Files and a terminal together. Look for windows that refuse to shrink and for dialogs (Save As, Preferences) — those should float.</p></div></div>
+  <div class="step"><input type="checkbox" aria-label="done"><div class="body"><strong>Launcher and keys window</strong><span class="pill">apps</span>
+    <p><kbd>SUPER</kbd><span class="plus">+</span><kbd>SPACE</kbd> opens as a centred box (never tiled). <kbd>SUPER</kbd><span class="plus">+</span><kbd>K</kbd> shows tiling rows active and borrowed keys with 🔒.</p></div></div>
+  <div class="step"><input type="checkbox" aria-label="done"><div class="body"><strong>Off and on again</strong><span class="pill">setup</span>
+    <p><code>spark-tiles off</code> — windows go back to normal and <kbd>SUPER</kbd><span class="plus">+</span><kbd>L</kbd> locks the screen again. Then <code>spark-tiles on</code> brings tiling back.</p></div></div>
+</div>
+<button class="theme-btn" id="resetWalk" type="button">Clear ticks</button>
+
+<h2 id="workspaces">Moving between workspaces</h2>
+<div class="grid">
+  <div class="card"><h3>Jump</h3><p><kbd>SUPER</kbd><span class="plus">+</span><kbd>1</kbd>…<kbd>9</kbd>, <kbd>0</kbd> = workspace 10.</p></div>
+  <div class="card"><h3>Step</h3><p><kbd>SUPER</kbd><span class="plus">+</span><kbd>TAB</kbd> next, add <kbd>SHIFT</kbd> for previous. <kbd>CTRL</kbd><span class="plus">+</span><kbd>ALT</kbd><span class="plus">+</span><kbd>←</kbd>/<kbd>→</kbd> also works.</p></div>
+  <div class="card"><h3>Send a window</h3><p><kbd>SUPER</kbd><span class="plus">+</span><kbd>SHIFT</kbd><span class="plus">+</span><kbd>1</kbd>…<kbd>0</kbd>.</p></div>
+  <div class="card"><h3>See them all</h3><p>Press <kbd>SUPER</kbd> alone (or the top-left corner): the overview shows every workspace; click one or drag windows between them.</p></div>
+</div>
+<p class="sub">With tiling on there are 10 fixed workspaces. When it's off, GNOME goes back to dynamic workspaces and <kbd>SUPER</kbd><span class="plus">+</span>number opens dock apps again.</p>
+
+<h2 id="know">Things to know</h2>
+<div class="callout warn"><strong>Keys that change while tiling is on</strong>
+<kbd>SUPER</kbd><span class="plus">+</span><kbd>L</kbd> toggles workspace tiling instead of locking — lock is <kbd>SUPER</kbd><span class="plus">+</span><kbd>CTRL</kbd><span class="plus">+</span><kbd>L</kbd>. <kbd>SUPER</kbd><span class="plus">+</span>numbers switch workspaces instead of opening dock apps. All restored by <code>off</code>.</div>
+<div class="card">
+<ul class="tight">
+  <li><strong>Logging out ends tiling.</strong> The login reset turns it off at the next login (by design). Start it again with <code>spark-tiles on</code>.</li>
+  <li><strong>Change keys only while tiling is off.</strong> The SUPER+K editor locks the keys tiling has borrowed (🔒) — <code>off</code> would undo edits to them. Turn tiling off, edit, turn it on again.</li>
+  <li><strong>Install new shortcuts while tiling is off.</strong> Shortcuts added while it's on disappear at <code>off</code> (Spark Menu's installer warns about this).</li>
+  <li><strong>"Next tile" means a direction.</strong> Forge only has <kbd>SUPER</kbd><span class="plus">+</span>arrows; <kbd>ALT</kbd><span class="plus">+</span><kbd>TAB</kbd> cycles in most-recently-used order.</li>
+  <li><strong>Apps that shouldn't tile:</strong> press <kbd>SUPER</kbd><span class="plus">+</span><kbd>T</kbd> on them. For a permanent rule, add a float override in <code>~/.config/forge/config/windows.json</code> (ask Claude to add one by app name). The launcher already has one.</li>
+  <li><strong>Forge preferences (<kbd>SUPER</kbd><span class="plus">+</span><kbd>.</kbd>)</strong> get reset to the Omarchy values on every <code>spark-tiles on</code>. Make lasting changes in <code>spark-tiles</code> itself.</li>
+  <li><strong>Over RustDesk</strong> some SUPER combos may be grabbed by your own computer first. If a key seems dead, check your local machine; the overview and the launcher always work.</li>
+  <li><strong>Not included yet:</strong> Omarchy's scratchpad (<kbd>SUPER</kbd><span class="plus">+</span><kbd>S</kbd>) and the scrolling layout.</li>
+</ul>
+</div>
+
+<h2 id="trouble">Troubleshooting</h2>
+<div class="table-wrap"><table>
+  <thead><tr><th>Symptom</th><th>Fix</th></tr></thead>
+  <tbody>
+    <tr><td><code>spark-tiles on</code> says Forge isn't loaded</td><td><kbd>ALT</kbd><span class="plus">+</span><kbd>F2</kbd> → <code>r</code> → <kbd>ENTER</kbd>, or log out/in. Check with <code>spark-tiles status</code>.</td></tr>
+    <tr><td>Launcher shows a "failed" notification for tiling</td><td>Same as above — read the notification text; it's the first line of the error.</td></tr>
+    <tr><td>Something looks wrong / stuck</td><td><code>spark-tiles off</code> restores every setting. Take a screenshot first.</td></tr>
+    <tr><td>A key does nothing</td><td>Check it in <kbd>SUPER</kbd><span class="plus">+</span><kbd>K</kbd> (⚠ marks clashes). Over RustDesk, your local computer may be catching it.</td></tr>
+    <tr><td>Logged in and tiling is off</td><td>Expected — the login reset. Run <code>spark-tiles on</code>.</td></tr>
+    <tr><td>A window keeps getting tiled</td><td><kbd>SUPER</kbd><span class="plus">+</span><kbd>T</kbd> now; ask for a Forge float rule for that app.</td></tr>
+    <tr><td>SUPER+K / SUPER+SPACE vanished after <code>off</code></td><td>They were installed while tiling was on. Run <code>bash ~/projects/spark-menu/install.sh</code> with tiling off.</td></tr>
+  </tbody>
+</table></div>
+
+<h2 id="files">Files &amp; backup</h2>
+<div class="table-wrap"><table>
+  <thead><tr><th>Where</th><th>What</th></tr></thead>
+  <tbody>
+    <tr><td><code>~/.local/bin/spark-tiles</code></td><td>The on/off command</td></tr>
+    <tr><td><code>~/.local/state/spark-tiles/</code></td><td><code>active</code> marker + saved GNOME settings while tiling is on</td></tr>
+    <tr><td><code>~/.config/autostart/spark-tiles-reset.desktop</code></td><td>Login reset (only ever turns tiling <em>off</em>)</td></tr>
+    <tr><td><code>~/.local/share/gnome-shell/extensions/forge@jmmaranan.com/</code></td><td>Forge extension (v89)</td></tr>
+    <tr><td><code>~/.config/forge/config/windows.json</code></td><td>Forge window rules (launcher float rule; backup <code>*.pre-spark-menu</code>)</td></tr>
+    <tr><td><code>~/projects/spark-menu/</code></td><td>Launcher + keybindings app (git)</td></tr>
+    <tr><td><code>~/projects/spark-tiles/ (repo; backup bundle in ~/Butcher/DGX-SetUp/09-spark-tiles/)</code></td><td>Kit: installer, Forge zip, command copy, login reset, this playbook</td></tr>
+    <tr><td><code>~/Butcher/DGX-SetUp/10-spark-menu/</code></td><td>Kit: Spark Menu git bundle + notes</td></tr>
+  </tbody>
+</table></div>
+<h3>Reinstall on a fresh machine</h3>
+<div class="cmd"><pre>bash ~/projects/spark-tiles/install.sh            # add --login-reset for the login item
+git clone ~/Butcher/DGX-SetUp/10-spark-menu/spark-menu.bundle ~/projects/spark-menu
+bash ~/projects/spark-menu/install.sh                              # run with tiling OFF</pre><button class="copy" type="button">Copy</button></div>
+<p class="sub">Then <kbd>ALT</kbd><span class="plus">+</span><kbd>F2</kbd> → <code>r</code> once so GNOME loads Forge.</p>
+
+<footer>Spark Tiles Playbook · DGX Spark · built 2026-11-28. Keys reflect the Omarchy-style layout set by <code>spark-tiles</code>; the live, authoritative list is <kbd>SUPER</kbd><span class="plus">+</span><kbd>K</kbd>.</footer>
+</div>
+
+<script>
+(function () {
+  var store = {
+    get: function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+    set: function (k, v) { try { localStorage.setItem(k, v); } catch (e) {} },
+    del: function (k) { try { localStorage.removeItem(k); } catch (e) {} }
+  };
+
+  // Theme toggle (remembered per browser)
+  var root = document.documentElement;
+  var saved = store.get("tilingPlaybookTheme");
+  if (saved) root.setAttribute("data-theme", saved);
+  document.getElementById("themeBtn").addEventListener("click", function () {
+    var dark = root.getAttribute("data-theme")
+      ? root.getAttribute("data-theme") === "dark"
+      : window.matchMedia("(prefers-color-scheme: dark)").matches;
+    var next = dark ? "light" : "dark";
+    root.setAttribute("data-theme", next);
+    store.set("tilingPlaybookTheme", next);
+  });
+
+  // Copy buttons
+  document.querySelectorAll(".copy").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      var text = btn.parentElement.querySelector("pre").innerText;
+      var done = function () { btn.textContent = "Copied"; setTimeout(function () { btn.textContent = "Copy"; }, 1200); };
+      if (navigator.clipboard) navigator.clipboard.writeText(text).then(done, function () {});
+    });
+  });
+
+  // Key filter
+  var rows = Array.prototype.slice.call(document.querySelectorAll("#keyTable tbody tr"));
+  var count = document.getElementById("keyCount");
+  function filter() {
+    var terms = document.getElementById("keySearch").value.toLowerCase().split(/\s+/).filter(Boolean);
+    var shown = 0;
+    rows.forEach(function (r) {
+      var t = r.innerText.toLowerCase();
+      var ok = terms.every(function (term) { return t.indexOf(term) !== -1; });
+      r.style.display = ok ? "" : "none";
+      if (ok) shown++;
+    });
+    count.textContent = shown + " of " + rows.length + " shown";
+  }
+  document.getElementById("keySearch").addEventListener("input", filter);
+  filter();
+
+  // Walkthrough ticks (remembered per browser)
+  var steps = Array.prototype.slice.call(document.querySelectorAll("#walk-list .step"));
+  var progress = document.getElementById("walkProgress");
+  function update() {
+    var n = steps.filter(function (s) { return s.querySelector("input").checked; }).length;
+    progress.textContent = n + " of " + steps.length + " steps done — ticks are remembered in this browser.";
+  }
+  steps.forEach(function (s, i) {
+    var box = s.querySelector("input");
+    var key = "tilingPlaybookStep" + i;
+    box.checked = store.get(key) === "1";
+    s.classList.toggle("done", box.checked);
+    box.addEventListener("change", function () {
+      s.classList.toggle("done", box.checked);
+      if (box.checked) store.set(key, "1"); else store.del(key);
+      update();
+    });
+  });
+  document.getElementById("resetWalk").addEventListener("click", function () {
+    steps.forEach(function (s, i) { s.querySelector("input").checked = false; s.classList.remove("done"); store.del("tilingPlaybookStep" + i); });
+    update();
+  });
+  update();
+})();
+</script>
+</body>
+</html>
