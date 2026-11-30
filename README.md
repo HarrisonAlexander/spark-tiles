@@ -69,7 +69,6 @@ spark-tiles prepare  # write Forge's Spark Tiles keys without turning tiling on 
 | `SUPER+SHIFT+H` | split this tile: a new terminal opens beside it |
 | `SUPER+T` | float / tile window |
 | `SUPER+G` | tabbed group on/off |
-| `SUPER+L` | workspace tiled ↔ floating |
 | `SUPER+F` / `SUPER+ALT+F` | fullscreen / maximize |
 | `SUPER+M` | minimize |
 | `SUPER+-` / `SUPER+=` | wider / narrower (moves the left edge, 100px) |
@@ -79,7 +78,7 @@ spark-tiles prepare  # write Forge's Spark Tiles keys without turning tiling on 
 | `SUPER+TAB` / `+SHIFT` | next / previous workspace |
 | `ALT+TAB` | cycle windows |
 | `SUPER+drag` / `SUPER+right-drag` | move / resize |
-| `SUPER+CTRL+L` | lock screen (moved off `SUPER+L` while on) |
+| `SUPER+CTRL+L` | lock screen (`SUPER+L` does nothing while on) |
 | `SUPER+.` | Forge preferences |
 
 While on, GNOME also gets: 10 fixed workspaces (instead of dynamic), dock
@@ -92,7 +91,10 @@ left/right, maximize on `SUPER+Up`, restore on `SUPER+Down`; restore stays on
 
 - Omarchy's **scratchpad** (`SUPER+S`): needs `xdotool`/`wmctrl`.
 - The **scrolling** layout: needs PaperWM, which conflicts with Forge.
-- Omarchy's **scrolling/floating cycle** on `SUPER+L` is reduced to tiled ↔ floating.
+- Omarchy's **scrolling/floating cycle** on `SUPER+L`: not bound. Forge's
+  per-workspace tiled ↔ floating toggle (`workspace-active-tile-toggle`) was on
+  `SUPER+L` until 2026-11-30, but stray presses floated workspace 1 and the
+  tiling keys silently stopped working, so `on` leaves it unbound.
 
 ## Traps
 
@@ -109,9 +111,9 @@ left/right, maximize on `SUPER+Up`, restore on `SUPER+Down`; restore stays on
 - **`SUPER+→` snaps the window to the right half instead of moving focus:**
   GNOME's `toggle-tiled-right` still owns the key. Fixed in `on` since
   2026-11-30; on an older install run `spark-tiles off && spark-tiles on`.
-- **Focus keys do nothing / windows not tiled:** `SUPER+L` switched that
-  workspace to floating (Forge `workspace-skip-tile`, e.g. `'0'` = workspace 1).
-  Press `SUPER+L` again, or
+- **Focus keys do nothing / windows not tiled:** that workspace is set to
+  floating (Forge `workspace-skip-tile`, e.g. `'0'` = workspace 1), left over
+  from the old `SUPER+L` toggle or set in Forge preferences. Clear it with
   `gsettings --schemadir ~/.local/share/gnome-shell/extensions/forge@jmmaranan.com/schemas set org.gnome.shell.extensions.forge workspace-skip-tile "''"`.
 - Resize keys move the left/bottom edge, so on the left-most tile they can look
   reversed; resize the neighbour instead, or right-drag with `SUPER`.

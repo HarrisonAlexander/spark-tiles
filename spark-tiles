@@ -148,7 +148,7 @@ configure_forge() {
   forge_kb con-split-horizontal      "['<Shift><Super>h']" # SUPER+SHIFT+H split + terminal beside (Forge patch)
   forge_kb window-toggle-float       "['<Super>t']"   # SUPER+T float/tile
   forge_kb con-tabbed-layout-toggle  "['<Super>g']"   # SUPER+G group (tabbed)
-  forge_kb workspace-active-tile-toggle "['<Super>l']" # SUPER+L tiled <-> floating workspace
+  forge_kb workspace-active-tile-toggle "[]"   # unbound: a stray SUPER+L floated the workspace and killed the tiling keys
   forge_kb window-resize-left-increase   "['<Super>minus']"
   forge_kb window-resize-left-decrease   "['<Super>equal']"
   forge_kb window-resize-bottom-decrease "['<Shift><Super>minus']"
@@ -204,7 +204,7 @@ configure_gnome() {
     gsettings set $WM move-to-workspace-$n "['<Shift><Super>$key']"
   done
 
-  # SUPER+L is the layout toggle now, so lock moves to SUPER+CTRL+L.
+  # Lock lives on SUPER+CTRL+L while on; SUPER+L stays unbound so a stray press does nothing.
   gsettings set $MEDIA screensaver "['<Control><Super>l']"
 
   # SUPER+RETURN → terminal.
@@ -278,7 +278,6 @@ Spark Tiles keys (tiling keys work while ON; SUPER+K always)
   SUPER+SHIFT+H         split this tile: new terminal opens beside it
   SUPER+T               float / tile window
   SUPER+G               tabbed group on/off
-  SUPER+L               tiled <-> floating workspace (focus keys stop working while floating)
   SUPER+F               fullscreen        SUPER+ALT+F  maximize
   SUPER+M               minimize
   SUPER+- / SUPER+=     wider / narrower (left edge, 100px)
@@ -288,7 +287,7 @@ Spark Tiles keys (tiling keys work while ON; SUPER+K always)
   SUPER+TAB / +SHIFT    next / previous workspace
   ALT+TAB               cycle windows
   SUPER+drag            move window      SUPER+right-drag  resize
-  SUPER+CTRL+L          lock screen (SUPER+L is taken)
+  SUPER+CTRL+L          lock screen
   SUPER+.               Forge preferences
 EOF
 }

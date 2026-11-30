@@ -172,7 +172,6 @@ Tiling only turns on when you run it. If you log out with it on, the login reset
     <tr><td class="keys"><kbd>SUPER</kbd><span class="plus">+</span><kbd>SHIFT</kbd><span class="plus">+</span><kbd>H</kbd></td><td>Split this tile: a new terminal opens beside it</td><td class="grp">Layout</td></tr>
     <tr><td class="keys"><kbd>SUPER</kbd><span class="plus">+</span><kbd>T</kbd></td><td>Float / re-tile the focused window</td><td class="grp">Layout</td></tr>
     <tr><td class="keys"><kbd>SUPER</kbd><span class="plus">+</span><kbd>G</kbd></td><td>Tabbed group on / off</td><td class="grp">Layout</td></tr>
-    <tr><td class="keys"><kbd>SUPER</kbd><span class="plus">+</span><kbd>L</kbd></td><td>Whole workspace tiled ↔ floating (while floating, focus/swap keys do nothing — press again)</td><td class="grp">Layout</td></tr>
     <tr><td class="keys"><kbd>SUPER</kbd><span class="plus">+</span><kbd>-</kbd> / <kbd>SUPER</kbd><span class="plus">+</span><kbd>=</kbd></td><td>Wider / narrower — moves the left edge (100 px steps)</td><td class="grp">Size</td></tr>
     <tr><td class="keys"><kbd>SUPER</kbd><span class="plus">+</span><kbd>SHIFT</kbd><span class="plus">+</span><kbd>-</kbd> / <kbd>=</kbd></td><td>Shorter / taller — moves the bottom edge</td><td class="grp">Size</td></tr>
     <tr><td class="keys"><kbd>SUPER</kbd><span class="plus">+</span><kbd>CTRL</kbd><span class="plus">+</span><kbd>+</kbd> / <kbd>-</kbd></td><td>Bigger / smaller gaps between tiles</td><td class="grp">Size</td></tr>
@@ -216,8 +215,6 @@ Tiling only turns on when you run it. If you log out with it on, the login reset
     <p><kbd>SUPER</kbd><span class="plus">+</span><kbd>T</kbd> — it floats above the tiles and can be moved freely. Press again to tile it back.</p></div></div>
   <div class="step"><input type="checkbox" aria-label="done"><div class="body"><strong>Tabbed group</strong><span class="pill">layout</span>
     <p><kbd>SUPER</kbd><span class="plus">+</span><kbd>G</kbd> stacks windows with tabs. Press again to undo.</p></div></div>
-  <div class="step"><input type="checkbox" aria-label="done"><div class="body"><strong>Workspace on/off</strong><span class="pill">layout</span>
-    <p><kbd>SUPER</kbd><span class="plus">+</span><kbd>L</kbd> turns tiling off for just this workspace, and back on.</p></div></div>
   <div class="step"><input type="checkbox" aria-label="done"><div class="body"><strong>Workspaces</strong><span class="pill">workspaces</span>
     <p><kbd>SUPER</kbd><span class="plus">+</span><kbd>SHIFT</kbd><span class="plus">+</span><kbd>3</kbd> sends a window to workspace 3, <kbd>SUPER</kbd><span class="plus">+</span><kbd>3</kbd> goes there, <kbd>SUPER</kbd><span class="plus">+</span><kbd>TAB</kbd> steps through. Each workspace keeps its own layout.</p></div></div>
   <div class="step"><input type="checkbox" aria-label="done"><div class="body"><strong>Real apps</strong><span class="pill">apps</span>
@@ -240,7 +237,7 @@ Tiling only turns on when you run it. If you log out with it on, the login reset
 
 <h2 id="know">Things to know</h2>
 <div class="callout warn"><strong>Keys that change while tiling is on</strong>
-<kbd>SUPER</kbd><span class="plus">+</span><kbd>L</kbd> toggles workspace tiling instead of locking — lock is <kbd>SUPER</kbd><span class="plus">+</span><kbd>CTRL</kbd><span class="plus">+</span><kbd>L</kbd>. <kbd>SUPER</kbd><span class="plus">+</span>numbers switch workspaces instead of opening dock apps. All restored by <code>off</code>.</div>
+<kbd>SUPER</kbd><span class="plus">+</span><kbd>L</kbd> does nothing instead of locking — lock is <kbd>SUPER</kbd><span class="plus">+</span><kbd>CTRL</kbd><span class="plus">+</span><kbd>L</kbd>. <kbd>SUPER</kbd><span class="plus">+</span>numbers switch workspaces instead of opening dock apps. All restored by <code>off</code>.</div>
 <div class="card">
 <ul class="tight">
   <li><strong>Logging out ends tiling.</strong> The login reset turns it off at the next login (by design). Start it again with <code>spark-tiles on</code>.</li>
